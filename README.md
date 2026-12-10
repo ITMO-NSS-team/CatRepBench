@@ -3,6 +3,7 @@
 [![Tests](https://github.com/ITMO-NSS-team/CatRepBench/actions/workflows/test.yml/badge.svg)](https://github.com/ITMO-NSS-team/CatRepBench/actions/workflows/test.yml)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)
 ![PyTorch](https://img.shields.io/badge/PyTorch-enabled-ee4c2c.svg)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 **CatRepBench** is a modular Python benchmark (`genbench`) for systematically studying how categorical feature representations affect the training dynamics, distribution fidelity, and downstream utility of tabular generative models.
 
