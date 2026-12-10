@@ -3,13 +3,12 @@
 [![Tests](https://github.com/ITMO-NSS-team/CatRepBench/actions/workflows/test.yml/badge.svg)](https://github.com/ITMO-NSS-team/CatRepBench/actions/workflows/test.yml)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)
 ![PyTorch](https://img.shields.io/badge/PyTorch-enabled-ee4c2c.svg)
-[![Static Dashboard](https://img.shields.io/badge/dashboard-GitHub%20Pages-e11d48.svg)](https://itmo-nss-team.github.io/CatRepBench/)
 
 **CatRepBench** is a modular Python benchmark (`genbench`) for systematically studying how categorical feature representations affect the training dynamics, distribution fidelity, and downstream utility of tabular generative models.
 
 While categorical encoding has been extensively evaluated for supervised tabular prediction, its impact on synthetic data generation remains underexplored. CatRepBench evaluates encoders, generative architectures, and evaluation metrics on a unified experimental grid with fold-wise fitting (no data leakage) and consistent evaluation across models.
 
-> **Interactive Results Dashboard (Static, No Backend):** [`docs/index.html`](docs/index.html) (hosted via GitHub Pages at [itmo-nss-team.github.io/CatRepBench](https://itmo-nss-team.github.io/CatRepBench/)) | **Frozen Dataset:** [`docs/data/results.csv`](docs/data/results.csv) &middot; [`docs/data/results.json`](docs/data/results.json)
+> **Local Static Dashboard (No Backend):** [`docs/index.html`](docs/index.html) (`python3 -m http.server -d docs`) | **Frozen Dataset:** [`docs/data/results.csv`](docs/data/results.csv) &middot; [`docs/data/results.json`](docs/data/results.json)
 
 ---
 
@@ -67,7 +66,7 @@ All representations can be referenced by registry ID in `CategoricalRepresentati
 
 A frozen snapshot of **388 deduplicated 5-fold CV cells** across `CTGAN`, `TVAE`, and `TabDDPM` (12 core encoders across 20 grid datasets, of which **11 contain categorical features**) is stored directly in this repository:
 
-- **Interactive Dashboard:** [`docs/index.html`](docs/index.html) (enable GitHub Pages from `main` -> `/docs`, or run `python3 -m http.server -d docs`)
+- **Interactive Dashboard:** [`docs/index.html`](docs/index.html) (open locally via `python3 -m http.server -d docs`)
 - **Raw Aggregated Data:** [`docs/data/results.csv`](docs/data/results.csv) and [`docs/data/results.json`](docs/data/results.json)
 
 ![Mean Encoder Rank Heatmap](docs/figures/encoder_rank_heatmap.png)
