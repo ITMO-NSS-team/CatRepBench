@@ -3,10 +3,13 @@
 [![Tests](https://github.com/ITMO-NSS-team/CatRepBench/actions/workflows/test.yml/badge.svg)](https://github.com/ITMO-NSS-team/CatRepBench/actions/workflows/test.yml)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)
 ![PyTorch](https://img.shields.io/badge/PyTorch-enabled-ee4c2c.svg)
+[![Static Dashboard](https://img.shields.io/badge/dashboard-GitHub%20Pages-e11d48.svg)](https://itmo-nss-team.github.io/CatRepBench/)
 
 **CatRepBench** is a modular Python benchmark (`genbench`) for systematically studying how categorical feature representations affect the training dynamics, distribution fidelity, and downstream utility of tabular generative models.
 
-While categorical encoding has been extensively evaluated for supervised tabular prediction, its impact on synthetic data generation remains underexplored. CatRepBench evaluates encoders, generative architectures, and evaluation metrics on a unified experimental grid with fold-wise fitting (no data leakage) and consistent inverse-transformed evaluation in the original feature space.
+While categorical encoding has been extensively evaluated for supervised tabular prediction, its impact on synthetic data generation remains underexplored. CatRepBench evaluates encoders, generative architectures, and evaluation metrics on a unified experimental grid with fold-wise fitting (no data leakage) and consistent evaluation across models.
+
+> **Interactive Results Dashboard (Static, No Backend):** [`docs/index.html`](docs/index.html) (hosted via GitHub Pages at [itmo-nss-team.github.io/CatRepBench](https://itmo-nss-team.github.io/CatRepBench/)) | **Frozen Dataset:** [`docs/data/results.csv`](docs/data/results.csv) &middot; [`docs/data/results.json`](docs/data/results.json)
 
 ---
 
@@ -60,10 +63,42 @@ All representations can be referenced by registry ID in `CategoricalRepresentati
 
 ---
 
+## Results & Key Findings (Frozen Snapshot)
+
+A frozen snapshot of **388 deduplicated 5-fold CV cells** across `CTGAN`, `TVAE`, and `TabDDPM` (12 core encoders across 20 grid datasets, of which **11 contain categorical features**) is stored directly in this repository:
+
+- **Interactive Dashboard:** [`docs/index.html`](docs/index.html) (enable GitHub Pages from `main` -> `/docs`, or run `python3 -m http.server -d docs`)
+- **Raw Aggregated Data:** [`docs/data/results.csv`](docs/data/results.csv) and [`docs/data/results.json`](docs/data/results.json)
+
+![Mean Encoder Rank Heatmap](docs/figures/encoder_rank_heatmap.png)
+
+![Encoding vs one-hot Across Models](docs/figures/encoding_vs_onehot.png)
+
+### Main Empirical Takeaways
+
+1. **No single encoder dominates across architectures.** Model choice shifts continuous WD and marginal KL roughly 2-3x more than encoder choice (median IQR/median across models is 0.91-0.99 vs 0.30-0.44 across encodings).
+2. **Simple integer-output encodings (`ordinal`, `hash`, `binary`, `one-hot`) are the safest defaults.** Exotic float-output encodings rarely outperform `one-hot` on fidelity or downstream TSTR utility, and frequently hurt stability.
+3. **Strong encoding x architecture interaction, especially in TVAE.** Only `TVAE` reaches strong Friedman significance across all four metrics (`p < 0.01`); float-output encoders (`backward-difference`, `gumbel-softmax`, `gel`, `similarity`, `polynomial`) degrade unencoded continuous marginal KL by +402% to +878% median vs `one-hot`.
+4. **Predictive SOTA does not transfer directly to generation.** `polynomial` contrast coding (a strong encoder in predictive benchmarks) ranks near the bottom across models and numerically overflows during Optuna tuning on high-cardinality columns (`Seoul_Bike_Sharing_Demand`).
+
+### Limitations & Methodological Notes
+
+- **Unencoded distribution metrics only:** `wd_mean`, `kl_mean`, and `corr_mean` in [`docs/data/results.csv`](docs/data/results.csv) are computed on original unencoded numerical/discrete columns so dimensions stay comparable across encodings. They measure spillover onto continuous features rather than decoded categorical fidelity (e.g., categorical TVD after `inverse_transform`).
+- **Integer vs float routing inside model wrappers:** `CtganGenerative` and `TvaeGenerative` pass integer-typed encoded columns (`ordinal`, `one-hot`, `binary`, `hash`, `frequency`) to `discrete_columns`, whereas float-output encoders enter TVAE's continuous VGM normalizer (driving the strong KL spillover above). In `TabDDPMGenerative`, single-column integer encodings that keep the original column name (`ordinal`) use native multinomial diffusion, while multi-column encodings creating new column names (including `one-hot`) fall through to Gaussian diffusion.
+- **Coverage & statistical power:** 9 of the 20 grid datasets have no categorical features (skipped for non-baseline encoders). `CTGAN` did not complete `adult`, `bank-marketing`, or most of `Seoul_Bike_Sharing_Demand`. Across the 6-9 complete categorical datasets per metric, Friedman tests for `CTGAN` (`p = 0.28..0.94`) and `TabDDPM` (`p = 0.10..0.63`) stay within dataset variance.
+- **Dataset & encoder edge cases:** `Forest_Fires` yields negative real-data CatBoost R2 (TRTR < 0), making `r2_pct_diff` uninformative (excluded from utility summaries by default). `FrequencyRepresentation` defaults to raw counts rather than normalized frequencies, causing `TabDDPM` sampling failures on large tables (`adult`, `bank-marketing`). `TabDDPM` also shows continuous-WD outliers on `eucalyptus` and `Credit_Approval`.
+- **Branches not included in the frozen run:** Wave-1 generative-native encoders (`tabrep`, `analog-bits`, `dictionary`, `drop-categoricals`) and `TabPFGen` exist on feature branches (`feature/tabddpm-tabpfgen-integration`), with 0 cluster runs recorded in this snapshot.
+
+---
+
 ## Repository Structure
 
 ```text
 CatRepBench/
+├── docs/
+│   ├── index.html           # Static GitHub Pages results & plots dashboard (no backend)
+│   ├── data/                # Frozen benchmark snapshot (results.csv, results.json)
+│   └── figures/             # Pre-rendered summary PNG figures
 ├── genbench/
 │   ├── data/                # TabularSchema inference, TabularDataModule, K-fold & holdout splits
 │   ├── representations/     # BaseRepresentation protocol + 12 categorical encoders

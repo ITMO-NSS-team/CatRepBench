@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CatRepBench — Static Benchmark Dashboard</title>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js" defer></script>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-alt: #f1f5f9;
+    --ink: #0f172a;
+    --muted: #475569;
+    --subtle: #64748b;
+    --border: #e2e8f0;
+    --accent: #e11d48;
+    --accent-soft: #fff1f2;
+    --blue: #2563eb;
+    --green: #059669;
+    --green-soft: #ecfdf5;
+    --amber: #d97706;
+    --amber-soft: #fffbeb;
+    --red: #dc2626;
+    --red-soft: #fef2f2;
+    --radius: 10px;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  a { color: var(--blue); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 24px;
+  }
+  .header-inner {
+    max-width: 1360px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 21px;
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    border: 1px solid #fecdd3;
+  }
+  .brand p {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .header-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s;
+  }
+  .btn:hover { background: var(--surface-alt); border-color: #cbd5e1; text-decoration: none; }
+  .btn.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .btn.primary:hover { background: #1e293b; }
+
+  main {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 20px 24px 56px;
+  }
+
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+  }
+  .kpi .label {
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--subtle);
+    font-weight: 600;
+  }
+  .kpi .val {
+    font-size: 24px;
+    font-weight: 700;
+    margin-top: 2px;
+    letter-spacing: -0.02em;
+  }
+  .kpi .sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 18px;
+    overflow-x: auto;
+  }
+  .tab-btn {
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 10px 16px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .tab-btn:hover { color: var(--ink); }
+  .tab-btn.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .controls {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+  .ctrl-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .ctrl-group label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  select {
+    font-family: inherit;
+    font-size: 13px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .seg {
+    display: inline-flex;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    overflow: hidden;
+  }
+  .seg button {
+    border: none;
+    background: var(--surface);
+    color: var(--muted);
+    padding: 5px 11px;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    border-right: 1px solid #cbd5e1;
+  }
+  .seg button:last-child { border-right: none; }
+  .seg button.active { background: var(--ink); color: #fff; }
+  .check-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    color: var(--ink);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    margin-bottom: 16px;
+  }
+  .card h2 {
+    margin: 0 0 4px;
+    font-size: 15.5px;
+    font-weight: 700;
+  }
+  .card .hint {
+    margin: 0 0 12px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+  th, td {
+    padding: 7px 9px;
+    border-bottom: 1px solid var(--border);
+    border-right: 1px solid #f1f5f9;
+    text-align: right;
+    white-space: nowrap;
+  }
+  th {
+    background: var(--surface-alt);
+    font-weight: 600;
+    color: var(--ink);
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+  th:first-child, td:first-child {
+    text-align: left;
+    position: sticky;
+    left: 0;
+    background: var(--surface);
+    z-index: 1;
+    border-right: 1px solid var(--border);
+    font-weight: 500;
+  }
+  th:first-child { background: var(--surface-alt); z-index: 3; }
+  .enc-sub {
+    display: block;
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--subtle);
+  }
+  .ds-tag {
+    display: inline-block;
+    font-size: 10px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    margin-left: 5px;
+    font-weight: 600;
+    vertical-align: middle;
+  }
+  .ds-tag.warn { background: var(--amber-soft); color: var(--amber); border: 1px solid #fde68a; }
+  .ds-tag.info { background: #eff6ff; color: var(--blue); border: 1px solid #bfdbfe; }
+  .ds-tag.muted { background: var(--surface-alt); color: var(--subtle); border: 1px solid var(--border); }
+
+  .cell-std {
+    display: block;
+    font-size: 10.5px;
+    color: var(--subtle);
+    font-family: var(--mono);
+  }
+  .cell-val {
+    font-family: var(--mono);
+    font-weight: 600;
+  }
+  .cell-empty { color: #cbd5e1; }
+
+  .status-pill {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: var(--mono);
+  }
+  .st-done { background: var(--green-soft); color: var(--green); }
+  .st-skipped { background: var(--surface-alt); color: var(--subtle); }
+  .st-failed { background: var(--red-soft); color: var(--red); }
+  .st-not-started { background: #f8fafc; color: #94a3b8; border: 1px dashed #cbd5e1; }
+
+  .caveat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+    gap: 14px;
+  }
+  .caveat-box {
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 8px;
+    padding: 14px 16px;
+    background: var(--surface);
+  }
+  .caveat-box.info { border-left-color: var(--blue); }
+  .caveat-box h3 { margin: 0 0 6px; font-size: 14px; }
+  .caveat-box p { margin: 0; font-size: 13px; color: var(--muted); }
+  code {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: var(--surface-alt);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+
+  .error-banner {
+    background: var(--red-soft);
+    border: 1px solid #fecaca;
+    color: var(--red);
+    padding: 16px 20px;
+    border-radius: var(--radius);
+    margin: 24px 0;
+  }
+  .plot-box { width: 100%; min-height: 430px; }
+  .small-plot { width: 100%; min-height: 310px; }
+  footer {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 16px 24px 36px;
+    color: var(--subtle);
+    font-size: 12px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <h1>CatRepBench <span class="badge">Static Snapshot</span></h1>
+      <p>Empirical benchmark of categorical feature encodings for tabular generative models (CTGAN, TVAE, TabDDPM)</p>
+    </div>
+    <div class="header-links">
+      <a class="btn" href="./data/results.csv" download>Download CSV</a>
+      <a class="btn" href="./data/results.json" download>Download JSON</a>
+      <a class="btn primary" href="https://github.com/ITMO-NSS-team/CatRepBench" target="_blank" rel="noopener">GitHub Repo</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div id="load-error" class="error-banner" style="display:none;"></div>
+
+  <section class="kpi-row" id="kpi-row">
+    <div class="kpi"><div class="label">Evaluated Cells</div><div class="val" id="kpi-cells">—</div><div class="sub">deduplicated 5-fold CV runs</div></div>
+    <div class="kpi"><div class="label">Generative Models</div><div class="val" id="kpi-models">3</div><div class="sub">CTGAN, TVAE, TabDDPM</div></div>
+    <div class="kpi"><div class="label">Encoders Tested</div><div class="val" id="kpi-encoders">12</div><div class="sub">5 integer-output, 7 float-output</div></div>
+    <div class="kpi"><div class="label">Categorical Datasets</div><div class="val" id="kpi-cat-ds">—</div><div class="sub" id="kpi-ds-sub">out of 20 grid datasets</div></div>
+  </section>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="results" role="tab">Results &amp; Matrix</button>
+    <button class="tab-btn" data-tab="plots" role="tab">Interactive Plots</button>
+    <button class="tab-btn" data-tab="status" role="tab">Run Coverage</button>
+    <button class="tab-btn" data-tab="caveats" role="tab">Protocol &amp; Caveats</button>
+  </nav>
+
+  <!-- TAB 1: RESULTS -->
+  <section id="tab-results" class="tab-panel active">
+    <div class="controls">
+      <div class="ctrl-group">
+        <label>Model</label>
+        <div class="seg" id="res-model-seg">
+          <button data-val="CTGAN">CTGAN</button>
+          <button data-val="TVAE" class="active">TVAE</button>
+          <button data-val="TabDDPM">TabDDPM</button>
+        </div>
+      </div>
+      <div class="ctrl-group">
+        <label for="res-metric">Metric</label>
+        <select id="res-metric">
+          <option value="wd_mean">Wasserstein Distance (WD, lower is better)</option>
+          <option value="kl_mean" selected>Marginal KL Divergence (lower is better)</option>
+          <option value="corr_mean">Correlation Frobenius Norm (lower is better)</option>
+          <option value="utility_mean">TSTR Utility Gap pct_diff (lower is better)</option>
+          <option value="runtime_s">Runtime seconds (lower is better)</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <label>Display</label>
+        <div class="seg" id="res-mode-seg">
+          <button data-val="raw">Raw</button>
+          <button data-val="rank" class="active">Rank (1=best)</button>
+          <button data-val="pct">% vs one-hot</button>
+        </div>
+      </div>
+      <label class="check-label"><input type="checkbox" id="res-cat-only" checked> Categorical datasets only (11)</label>
+      <label class="check-label"><input type="checkbox" id="res-excl-ff" checked> Exclude Forest_Fires from Utility</label>
+    </div>
+
+    <div class="card">
+      <h2 id="res-chart-title">Encoder Summary</h2>
+      <p class="hint" id="res-chart-hint"></p>
+      <div id="res-bar-plot" class="small-plot"></div>
+    </div>
+
+    <div class="card">
+      <h2>Dataset &times; Encoding Metric Matrix</h2>
+      <p class="hint">Lower values are better for all metrics. In <strong>% vs one-hot</strong> mode, negative values (green) beat one-hot and positive values (red) are worse than one-hot.</p>
+      <div class="table-wrap">
+        <table id="res-matrix-table"></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: PLOTS -->
+  <section id="tab-plots" class="tab-panel">
+    <div class="controls">
+      <div class="ctrl-group">
+        <label for="plt-type">Chart</label>
+        <select id="plt-type">
+          <option value="bar">Bar (Aggregated across datasets)</option>
+          <option value="heatmap">Heatmap (Dataset × Encoding)</option>
+          <option value="scatter">Scatter (Metric X vs Metric Y)</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <label for="plt-model">Model</label>
+        <select id="plt-model">
+          <option value="ALL">All Models (grouped)</option>
+          <option value="CTGAN">CTGAN</option>
+          <option value="TVAE">TVAE</option>
+          <option value="TabDDPM">TabDDPM</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <label for="plt-metric-x">Metric</label>
+        <select id="plt-metric-x">
+          <option value="wd_mean">Wasserstein (WD ↓)</option>
+          <option value="kl_mean" selected>Marginal KL ↓</option>
+          <option value="corr_mean">Corr Frobenius ↓</option>
+          <option value="utility_mean">TSTR Utility Gap ↓</option>
+          <option value="runtime_s">Runtime (s) ↓</option>
+        </select>
+      </div>
+      <div class="ctrl-group" id="plt-metric-y-wrap" style="display:none;">
+        <label for="plt-metric-y">Metric Y</label>
+        <select id="plt-metric-y">
+          <option value="wd_mean">Wasserstein (WD ↓)</option>
+          <option value="kl_mean">Marginal KL ↓</option>
+          <option value="corr_mean">Corr Frobenius ↓</option>
+          <option value="utility_mean" selected>TSTR Utility Gap ↓</option>
+        </select>
+      </div>
+      <div class="ctrl-group" id="plt-mode-wrap">
+        <label for="plt-mode">Display</label>
+        <select id="plt-mode">
+          <option value="rank" selected>Mean Rank (1=best)</option>
+          <option value="pct">Median % vs one-hot</option>
+          <option value="raw">Median Raw</option>
+        </select>
+      </div>
+      <label class="check-label"><input type="checkbox" id="plt-logy"> Log Y</label>
+      <label class="check-label"><input type="checkbox" id="plt-cat-only" checked> Categorical only</label>
+      <label class="check-label"><input type="checkbox" id="plt-excl-ff" checked> Excl. Forest_Fires (Utility)</label>
+      <button class="btn" id="btn-export-png">Export PNG</button>
+      <button class="btn" id="btn-export-svg">Export SVG</button>
+    </div>
+
+    <div class="card">
+      <div id="custom-plot" class="plot-box"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: COVERAGE -->
+  <section id="tab-status" class="tab-panel">
+    <div class="controls">
+      <div class="ctrl-group">
+        <label>Model</label>
+        <div class="seg" id="st-model-seg">
+          <button data-val="CTGAN" class="active">CTGAN</button>
+          <button data-val="TVAE">TVAE</button>
+          <button data-val="TabDDPM">TabDDPM</button>
+        </div>
+      </div>
+      <div id="st-summary" style="font-size:13px; color:var(--muted);"></div>
+    </div>
+
+    <div class="card">
+      <h2>Experimental Grid Status (20 Datasets &times; 12 Core Encoders)</h2>
+      <p class="hint">Datasets without categorical columns were intentionally skipped for non-baseline encoders. Hover over failed cells to see the failure category.</p>
+      <div class="table-wrap">
+        <table id="status-table"></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: PROTOCOL & CAVEATS -->
+  <section id="tab-caveats" class="tab-panel">
+    <div class="card">
+      <h2>Experimental Protocol</h2>
+      <p class="hint">Fixed protocol shared across CTGAN, TVAE, and TabDDPM runs.</p>
+      <div class="caveat-grid">
+        <div class="caveat-box info">
+          <h3>Leakage-Free 5-Fold CV</h3>
+          <p>Encoders and scalers are fit strictly on each training fold (<code>unseen_category_policy="move_to_train"</code>). Each generator samples <code>len(train)</code> synthetic rows and is evaluated against the held-out real test fold.</p>
+        </div>
+        <div class="caveat-box info">
+          <h3>Hyperparameter Tuning</h3>
+          <p>Optuna (TPE) tunes each <code>(model, dataset, encoding)</code> cell on an 80/20 split using <code>wasserstein_mean</code> as the sole objective. KL, Correlation Frobenius, and TSTR remain untouched test metrics.</p>
+        </div>
+        <div class="caveat-box info">
+          <h3>Metrics</h3>
+          <p><code>WD</code> (1D Wasserstein on standardized real scale), <code>KL</code> (20-bin marginal KL), <code>Corr</code> (Spearman correlation matrix Frobenius norm), and <code>TSTR</code> (CatBoost relative gap <code>|TRTR - TSTR| / |TRTR|</code> on F1 or R&sup2;).</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Known Limitations &amp; Methodological Caveats</h2>
+      <p class="hint">Documented explicitly so readers interpret the numbers accurately.</p>
+      <div class="caveat-grid">
+        <div class="caveat-box">
+          <h3>1. Unencoded Metrics Exclude Categorical Columns</h3>
+          <p><code>WD</code>, <code>KL</code>, and <code>Corr</code> in this table are <code>*_unencoded</code> metrics computed strictly on original numeric/discrete columns to keep dimensionality comparable across encoders. They capture spillover onto continuous features rather than decoded categorical fidelity (e.g., categorical TVD).</p>
+        </div>
+        <div class="caveat-box">
+          <h3>2. Integer vs Float Routing in CTGAN / TVAE</h3>
+          <p><code>CtganGenerative</code> and <code>TvaeGenerative</code> pass integer-typed encoded columns (<code>ordinal</code>, <code>one-hot</code>, <code>binary</code>, <code>hash</code>, <code>frequency</code>) into <code>discrete_columns</code>, whereas float-output encoders (<code>backward-difference</code>, <code>polynomial</code>, <code>gel</code>, <code>similarity</code>, <code>gumbel-softmax</code>) go through TVAE's continuous VGM normalizer, causing severe KL spillover (+402% to +878% median vs <code>one-hot</code>).</p>
+        </div>
+        <div class="caveat-box">
+          <h3>3. Diffusion Process Routing in TabDDPM</h3>
+          <p>In <code>_infer_feature_types</code>, single-column integer encodings that preserve the source column name (<code>ordinal</code>) use native multinomial diffusion, while multi-column encoders creating new column names (including <code>one-hot</code>) fall through to Gaussian diffusion.</p>
+        </div>
+        <div class="caveat-box">
+          <h3>4. Statistical Power &amp; Coverage</h3>
+          <p>Only 11 of the 20 grid datasets contain categorical features, and CTGAN did not complete <code>adult</code>, <code>bank-marketing</code>, or most of <code>Seoul_Bike_Sharing_Demand</code>. Friedman tests reach significance for TVAE (<code>p &lt; 0.01</code>), while CTGAN and TabDDPM differences across encoders stay largely within dataset variance.</p>
+        </div>
+        <div class="caveat-box">
+          <h3>5. Known Dataset &amp; Encoder Edge Cases</h3>
+          <p><code>Forest_Fires</code> yields negative real-data CatBoost R&sup2; (TRTR &lt; 0), making <code>r2_pct_diff</code> uninformative. <code>polynomial</code> overflows numerically on high-cardinality columns (<code>Seoul_Bike</code>). <code>frequency</code> defaults to raw counts rather than relative frequencies, causing TabDDPM sampling instability on large tables. <code>TabDDPM</code> also exhibits continuous-WD blow-ups on <code>eucalyptus</code> and <code>Credit_Approval</code>.</p>
+        </div>
+        <div class="caveat-box">
+          <h3>6. Frozen Scope</h3>
+          <p>Wave-1 generative-native encoders (<code>tabrep</code>, <code>analog-bits</code>, <code>dictionary</code>, <code>drop-categoricals</code>) and <code>TabPFGen</code> exist on feature branches in the repo, but were not run on the cluster grid and are not part of this frozen snapshot.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>CatRepBench &middot; NSS Lab, ITMO University</span>
+  <span id="footer-meta">Snapshot loaded from ./data/results.json</span>
+</footer>
+
+<script>
+(function () {
+  const METRIC_LABELS = {
+    wd_mean: "Wasserstein Distance (WD, unencoded)",
+    kl_mean: "Marginal KL Divergence (unencoded)",
+    corr_mean: "Correlation Frobenius Norm (unencoded)",
+    utility_mean: "TSTR Utility Gap (pct_diff)",
+    runtime_s: "Runtime (seconds)"
+  };
+  const MODEL_COLORS = {
+    CTGAN: "#334155",
+    TVAE: "#e11d48",
+    TabDDPM: "#2563eb"
+  };
+
+  let DATA = null;
+  let DS_MAP = {};
+  let ENC_MAP = {};
+  let state = {
+    resModel: "TVAE",
+    resMode: "rank",
+    stModel: "CTGAN"
+  };
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function isNum(v) {
+    return typeof v === "number" && Number.isFinite(v);
+  }
+
+  function fmtNum(v, metric) {
+    if (!isNum(v)) return "—";
+    if (metric === "runtime_s") {
+      if (v >= 3600) return (v / 3600).toFixed(1) + "h";
+      if (v >= 60) return Math.round(v / 60) + "m";
+      return Math.round(v) + "s";
+    }
+    if (Math.abs(v) >= 100) return v.toFixed(1);
+    if (Math.abs(v) >= 10) return v.toFixed(2);
+    return v.toFixed(3);
+  }
+
+  function median(arr) {
+    const nums = arr.filter(isNum).sort((a, b) => a - b);
+    if (!nums.length) return null;
+    const mid = Math.floor(nums.length / 2);
+    return nums.length % 2 ? nums[mid] : (nums[mid - 1] + nums[mid]) / 2;
+  }
+
+  function mean(arr) {
+    const nums = arr.filter(isNum);
+    if (!nums.length) return null;
+    return nums.reduce((a, b) => a + b, 0) / nums.length;
+  }
+
+  function getFilteredDatasets(catOnly, metric, exclFF) {
+    return DATA.datasets.filter(d => {
+      if (catOnly && !d.has_categorical) return false;
+      if (metric === "wd_mean" && !d.has_continuous) return false;
+      if (metric === "utility_mean" && exclFF && d.id === "Forest_Fires") return false;
+      return true;
+    }).map(d => d.id);
+  }
+
+  function buildGrid(model, metric, datasets) {
+    const dsSet = new Set(datasets);
+    const grid = {};
+    for (const ds of datasets) grid[ds] = {};
+    for (const r of DATA.records) {
+      if (r.model !== model || !dsSet.has(r.dataset)) continue;
+      if (isNum(r[metric])) {
+        const stdKey = metric.replace("_mean", "_std");
+        grid[r.dataset][r.encoding] = { val: r[metric], std: isNum(r[stdKey]) ? r[stdKey] : null };
+      }
+    }
+    return grid;
+  }
+
+  function computeRanksForRow(rowObj) {
+    const entries = Object.entries(rowObj).filter(([, o]) => o && isNum(o.val));
+    entries.sort((a, b) => a[1].val - b[1].val);
+    const ranks = {};
+    let i = 0;
+    while (i < entries.length) {
+      let j = i;
+      while (j + 1 < entries.length && entries[j + 1][1].val === entries[i][1].val) j++;
+      const avgRank = (i + j) / 2 + 1;
+      for (let k = i; k <= j; k++) ranks[entries[k][0]] = avgRank;
+      i = j + 1;
+    }
+    return ranks;
+  }
+
+  function computeDisplayGrid(rawGrid, mode) {
+    const out = {};
+    for (const [ds, row] of Object.entries(rawGrid)) {
+      out[ds] = {};
+      if (mode === "raw") {
+        for (const [enc, o] of Object.entries(row)) out[ds][enc] = o.val;
+      } else if (mode === "rank") {
+        const r = computeRanksForRow(row);
+        for (const [enc, rv] of Object.entries(r)) out[ds][enc] = rv;
+      } else if (mode === "pct") {
+        const base = row["one-hot"] ? row["one-hot"].val : null;
+        if (isNum(base) && base !== 0) {
+          for (const [enc, o] of Object.entries(row)) {
+            out[ds][enc] = ((o.val - base) / Math.abs(base)) * 100;
+          }
+        }
+      }
+    }
+    return out;
+  }
+
+  function aggregateEncoders(dispGrid, mode) {
+    const encIds = DATA.encoders.map(e => e.id);
+    const res = [];
+    for (const enc of encIds) {
+      const vals = [];
+      for (const ds of Object.keys(dispGrid)) {
+        const v = dispGrid[ds][enc];
+        if (isNum(v)) vals.push(v);
+      }
+      const agg = mode === "rank" ? mean(vals) : median(vals);
+      res.push({ encoding: enc, value: agg, n: vals.length });
+    }
+    return res;
+  }
+
+  function cellBg(val, mode) {
+    if (!isNum(val)) return "";
+    if (mode === "rank") {
+      if (val <= 3.5) return "background:#ecfdf5; color:#065f46;";
+      if (val >= 9.5) return "background:#fef2f2; color:#991b1b;";
+      return "";
+    }
+    if (mode === "pct") {
+      if (val <= -10) return "background:#ecfdf5; color:#065f46;";
+      if (val >= 25) return "background:#fef2f2; color:#991b1b;";
+      return "";
+    }
+    return "";
+  }
+
+  function renderResultsTab() {
+    const model = state.resModel;
+    const metric = document.getElementById("res-metric").value;
+    const mode = state.resMode;
+    const catOnly = document.getElementById("res-cat-only").checked;
+    const exclFF = document.getElementById("res-excl-ff").checked;
+
+    const datasets = getFilteredDatasets(catOnly, metric, exclFF);
+    const rawGrid = buildGrid(model, metric, datasets);
+    const dispGrid = computeDisplayGrid(rawGrid, mode);
+    const agg = aggregateEncoders(dispGrid, mode).filter(d => isNum(d.value));
+    agg.sort((a, b) => a.value - b.value);
+
+    const modeLabel = mode === "rank" ? "Mean Rank (1 = best)"
+      : mode === "pct" ? "Median % Change vs one-hot (negative = better)"
+      : "Median Raw Value (lower = better)";
+
+    document.getElementById("res-chart-title").textContent = `${model} — ${METRIC_LABELS[metric]}`;
+    document.getElementById("res-chart-hint").textContent = `${modeLabel} across ${datasets.length} filtered datasets. Coral bars mark float-output encoders; slate bars mark integer-output encoders.`;
+
+    const trace = {
+      type: "bar",
+      x: agg.map(d => d.encoding),
+      y: agg.map(d => d.value),
+      text: agg.map(d => mode === "pct" ? `${d.value >= 0 ? "+" : ""}${d.value.toFixed(1)}%` : mode === "rank" ? d.value.toFixed(2) : fmtNum(d.value, metric)),
+      textposition: "outside",
+      cliponaxis: false,
+      marker: {
+        color: agg.map(d => ENC_MAP[d.encoding].dtype === "float" ? "#e11d48" : "#334155")
+      },
+      hovertemplate: "<b>%{x}</b><br>Value: %{y:.3f}<br>Datasets: %{customdata}<extra></extra>",
+      customdata: agg.map(d => d.n)
+    };
+    const layout = {
+      margin: { t: 38, r: 20, b: 85, l: 55 },
+      paper_bgcolor: "rgba(0,0,0,0)",
+      plot_bgcolor: "rgba(0,0,0,0)",
+      xaxis: { tickangle: -32 },
+      yaxis: { title: mode === "rank" ? "Mean Rank" : mode === "pct" ? "% vs one-hot" : metric, zeroline: true, zerolinecolor: "#0f172a" },
+      font: { family: "inherit", size: 12, color: "#0f172a" }
+    };
+    if (window.Plotly) {
+      Plotly.newPlot("res-bar-plot", [trace], layout, { responsive: true, displayModeBar: false });
+    }
+
+    // Matrix Table
+    const encIds = DATA.encoders.map(e => e.id);
+    let html = "<thead><tr><th>Dataset</th>";
+    for (const enc of encIds) {
+      const m = ENC_MAP[enc];
+      html += `<th>${esc(enc)}<span class="enc-sub">${esc(m.dtype)}</span></th>`;
+    }
+    html += "</tr></thead><tbody>";
+
+    for (const ds of datasets) {
+      const meta = DS_MAP[ds] || {};
+      let tags = "";
+      if (ds === "Forest_Fires") tags += `<span class="ds-tag warn" title="${esc(meta.note)}">R2&lt;0</span>`;
+      else if (!meta.has_categorical) tags += `<span class="ds-tag muted" title="${esc(meta.note)}">no-cat</span>`;
+      else if (!meta.has_continuous) tags += `<span class="ds-tag info" title="${esc(meta.note)}">no-cont</span>`;
+
+      html += `<tr><td>${esc(ds)}${tags}</td>`;
+      for (const enc of encIds) {
+        const rawCell = rawGrid[ds] && rawGrid[ds][enc];
+        const v = dispGrid[ds] && dispGrid[ds][enc];
+        if (!isNum(v)) {
+          html += `<td class="cell-empty">—</td>`;
+          continue;
+        }
+        const style = cellBg(v, mode);
+        const title = rawCell ? `Raw: ${fmtNum(rawCell.val, metric)}${isNum(rawCell.std) ? " ± " + fmtNum(rawCell.std, metric) : ""}` : "";
+        let mainTxt = "";
+        if (mode === "rank") mainTxt = Number.isInteger(v) ? String(v) : v.toFixed(1);
+        else if (mode === "pct") mainTxt = (v >= 0 ? "+" : "") + v.toFixed(1) + "%";
+        else mainTxt = fmtNum(v, metric);
+
+        let sub = "";
+        if (mode === "raw" && rawCell && isNum(rawCell.std)) {
+          sub = `<span class="cell-std">&plusmn;${fmtNum(rawCell.std, metric)}</span>`;
+        }
+        html += `<td style="${style}" title="${esc(title)}"><span class="cell-val">${esc(mainTxt)}</span>${sub}</td>`;
+      }
+      html += "</tr>";
+    }
+    html += "</tbody>";
+    document.getElementById("res-matrix-table").innerHTML = html;
+  }
+
+  function renderPlotsTab() {
+    if (!window.Plotly) return;
+    const chartType = document.getElementById("plt-type").value;
+    const modelSel = document.getElementById("plt-model").value;
+    const mx = document.getElementById("plt-metric-x").value;
+    const my = document.getElementById("plt-metric-y").value;
+    const mode = document.getElementById("plt-mode").value;
+    const logY = document.getElementById("plt-logy").checked;
+    const catOnly = document.getElementById("plt-cat-only").checked;
+    const exclFF = document.getElementById("plt-excl-ff").checked;
+
+    document.getElementById("plt-metric-y-wrap").style.display = chartType === "scatter" ? "flex" : "none";
+    document.getElementById("plt-mode-wrap").style.display = chartType === "scatter" ? "none" : "flex";
+
+    const encIds = DATA.encoders.map(e => e.id);
+    const traces = [];
+    const layout = {
+      paper_bgcolor: "rgba(0,0,0,0)",
+      plot_bgcolor: "rgba(0,0,0,0)",
+      font: { family: "inherit", size: 12, color: "#0f172a" },
+      margin: { t: 48, r: 30, b: 95, l: 75 }
+    };
+
+    if (chartType === "bar") {
+      const models = modelSel === "ALL" ? ["CTGAN", "TVAE", "TabDDPM"] : [modelSel];
+      const datasets = getFilteredDatasets(catOnly, mx, exclFF);
+      for (const m of models) {
+        const rawGrid = buildGrid(m, mx, datasets);
+        const dispGrid = computeDisplayGrid(rawGrid, mode);
+        const agg = aggregateEncoders(dispGrid, mode);
+        const byEnc = Object.fromEntries(agg.map(d => [d.encoding, d.value]));
+        const xs = mode === "pct" ? encIds.filter(e => e !== "one-hot") : encIds;
+        traces.push({
+          type: "bar",
+          name: m,
+          x: xs,
+          y: xs.map(e => byEnc[e]),
+          marker: { color: MODEL_COLORS[m] }
+        });
+      }
+      layout.barmode = "group";
+      layout.title = `${METRIC_LABELS[mx]} — ${mode === "rank" ? "Mean Rank" : mode === "pct" ? "Median % vs one-hot" : "Median Raw"}`;
+      layout.xaxis = { tickangle: -32 };
+      layout.yaxis = {
+        title: mode === "rank" ? "Mean Rank (1=best)" : mode === "pct" ? "Median % vs one-hot" : mx,
+        type: logY && mode === "raw" ? "log" : "linear",
+        zeroline: true
+      };
+    } else if (chartType === "heatmap") {
+      const m = modelSel === "ALL" ? "TVAE" : modelSel;
+      const datasets = getFilteredDatasets(catOnly, mx, exclFF);
+      const rawGrid = buildGrid(m, mx, datasets);
+      const dispGrid = computeDisplayGrid(rawGrid, mode);
+      const z = datasets.map(ds => encIds.map(e => isNum(dispGrid[ds][e]) ? dispGrid[ds][e] : null));
+      traces.push({
+        type: "heatmap",
+        x: encIds,
+        y: datasets,
+        z: z,
+        colorscale: mode === "pct" ? "RdBu" : "YlOrRd",
+        reversescale: mode === "pct",
+        zmid: mode === "pct" ? 0 : undefined,
+        hovertemplate: "Dataset: %{y}<br>Encoding: %{x}<br>Value: %{z:.3f}<extra></extra>"
+      });
+      layout.title = `${m} — ${METRIC_LABELS[mx]} (${mode})`;
+      layout.margin.l = 210;
+      layout.xaxis = { tickangle: -32 };
+    } else if (chartType === "scatter") {
+      const models = modelSel === "ALL" ? ["CTGAN", "TVAE", "TabDDPM"] : [modelSel];
+      const dsX = new Set(getFilteredDatasets(catOnly, mx, exclFF));
+      const dsY = new Set(getFilteredDatasets(catOnly, my, exclFF));
+      const dsBoth = new Set([...dsX].filter(d => dsY.has(d)));
+      for (const m of models) {
+        const pts = DATA.records.filter(r => r.model === m && dsBoth.has(r.dataset) && isNum(r[mx]) && isNum(r[my]));
+        traces.push({
+          type: "scatter",
+          mode: "markers",
+          name: m,
+          x: pts.map(p => p[mx]),
+          y: pts.map(p => p[my]),
+          text: pts.map(p => `${p.dataset} | ${p.encoding}`),
+          marker: { color: MODEL_COLORS[m], size: 8, opacity: 0.78 },
+          hovertemplate: "<b>%{text}</b><br>X: %{x:.4f}<br>Y: %{y:.4f}<extra></extra>"
+        });
+      }
+      layout.title = `${METRIC_LABELS[mx]} vs ${METRIC_LABELS[my]}`;
+      layout.xaxis = { title: METRIC_LABELS[mx] };
+      layout.yaxis = { title: METRIC_LABELS[my], type: logY ? "log" : "linear" };
+    }
+
+    Plotly.newPlot("custom-plot", traces, layout, { responsive: true });
+  }
+
+  function renderStatusTab() {
+    const model = state.stModel;
+    const grid = DATA.status_grids[model] || {};
+    const encIds = DATA.encoders.map(e => e.id);
+    const dsIds = DATA.datasets.filter(d => d.in_final_grid).map(d => d.id);
+
+    const counts = { done: 0, skipped: 0, failed: 0, "not-started": 0 };
+    for (const e of encIds) {
+      for (const ds of dsIds) {
+        const st = (grid[e] && grid[e][ds] && grid[e][ds].status) || "not-started";
+        counts[st] = (counts[st] || 0) + 1;
+      }
+    }
+    document.getElementById("st-summary").innerHTML =
+      `<strong>${esc(model)}:</strong> ` +
+      `<span class="status-pill st-done">${counts.done} done</span> ` +
+      `<span class="status-pill st-skipped">${counts.skipped} skipped</span> ` +
+      `<span class="status-pill st-failed">${counts.failed} failed</span> ` +
+      `<span class="status-pill st-not-started">${counts["not-started"]} not-started</span>`;
+
+    let html = "<thead><tr><th>Dataset</th>";
+    for (const enc of encIds) html += `<th style="text-align:center;">${esc(enc)}</th>`;
+    html += "</tr></thead><tbody>";
+
+    for (const ds of dsIds) {
+      const meta = DS_MAP[ds] || {};
+      const tag = meta.has_categorical ? "" : `<span class="ds-tag muted">no-cat</span>`;
+      html += `<tr><td>${esc(ds)}${tag}</td>`;
+      for (const enc of encIds) {
+        const cell = (grid[enc] && grid[enc][ds]) || { status: "not-started" };
+        const st = cell.status || "not-started";
+        const cls = "st-" + st;
+        let label = st;
+        if (st === "done" && isNum(cell.runtime_s)) label = fmtNum(cell.runtime_s, "runtime_s");
+        const title = cell.reason ? `${st}: ${cell.reason}` : (isNum(cell.runtime_s) ? `done (${cell.runtime_s}s)` : st);
+        html += `<td style="text-align:center;" title="${esc(title)}"><span class="status-pill ${esc(cls)}">${esc(label)}</span></td>`;
+      }
+      html += "</tr>";
+    }
+    html += "</tbody>";
+    document.getElementById("status-table").innerHTML = html;
+  }
+
+  function wireControls() {
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        const tab = btn.dataset.tab;
+        document.getElementById("tab-" + tab).classList.add("active");
+        if (tab === "results") renderResultsTab();
+        if (tab === "plots") renderPlotsTab();
+        if (tab === "status") renderStatusTab();
+      });
+    });
+
+    document.querySelectorAll("#res-model-seg button").forEach(b => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll("#res-model-seg button").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        state.resModel = b.dataset.val;
+        renderResultsTab();
+      });
+    });
+    document.querySelectorAll("#res-mode-seg button").forEach(b => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll("#res-mode-seg button").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        state.resMode = b.dataset.val;
+        renderResultsTab();
+      });
+    });
+    ["res-metric", "res-cat-only", "res-excl-ff"].forEach(id => {
+      document.getElementById(id).addEventListener("change", renderResultsTab);
+    });
+
+    ["plt-type", "plt-model", "plt-metric-x", "plt-metric-y", "plt-mode", "plt-logy", "plt-cat-only", "plt-excl-ff"].forEach(id => {
+      document.getElementById(id).addEventListener("change", renderPlotsTab);
+    });
+    document.getElementById("btn-export-png").addEventListener("click", () => {
+      if (window.Plotly) Plotly.downloadImage("custom-plot", { format: "png", width: 1200, height: 650, filename: "catrepbench_plot" });
+    });
+    document.getElementById("btn-export-svg").addEventListener("click", () => {
+      if (window.Plotly) Plotly.downloadImage("custom-plot", { format: "svg", width: 1200, height: 650, filename: "catrepbench_plot" });
+    });
+
+    document.querySelectorAll("#st-model-seg button").forEach(b => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll("#st-model-seg button").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        state.stModel = b.dataset.val;
+        renderStatusTab();
+      });
+    });
+  }
+
+  async function init() {
+    try {
+      const resp = await fetch("./data/results.json");
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      DATA = await resp.json();
+      for (const d of DATA.datasets) DS_MAP[d.id] = d;
+      for (const e of DATA.encoders) ENC_MAP[e.id] = e;
+
+      document.getElementById("kpi-cells").textContent = DATA.summary.total_result_rows;
+      document.getElementById("kpi-models").textContent = DATA.summary.models.length;
+      document.getElementById("kpi-encoders").textContent = DATA.summary.core_encoders.length;
+      document.getElementById("kpi-cat-ds").textContent = DATA.summary.categorical_datasets_count;
+      document.getElementById("kpi-ds-sub").textContent = `out of ${DATA.summary.grid_datasets_count} grid datasets`;
+      document.getElementById("footer-meta").textContent = `Frozen snapshot (${DATA.generated_at}) · ${DATA.summary.total_result_rows} cells`;
+
+      wireControls();
+      renderResultsTab();
+    } catch (err) {
+      const box = document.getElementById("load-error");
+      box.style.display = "block";
+      box.innerHTML = `<strong>Failed to load ./data/results.json</strong> (${esc(err.message)}). If opening locally from disk, serve the <code>docs/</code> folder via <code>python3 -m http.server</code>.`;
+    }
+  }
+
+  window.addEventListener("load", init);
+})();
+</script>
+</body>
+</html>
